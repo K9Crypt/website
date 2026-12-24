@@ -4,7 +4,6 @@ export const SOLAR_ICON_NAMES = [
 	'arrow-right-bold',
 	'arrow-right-up-bold',
 	'close-circle-bold',
-	'code-square-bold',
 	'hamburger-menu-bold'
 ] as const;
 

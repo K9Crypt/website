@@ -25,7 +25,6 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26",
-		"@types/sanitize-html": "^2.16.2",
 		"cn": "^0.5.0",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
@@ -49,9 +48,7 @@
 		"@cf-wasm/resvg": "^0.5.1",
 		"@cf-wasm/satori": "^0.6.0",
 		"@iconify/svelte": "^5.2.5",
-		"animejs": "^5.1.0",
-		"marked": "^18.4.4",
-		"sanitize-html": "^2.19.0"
+		"animejs": "^5.1.0"
 	},
 	"patchedDependencies": {
 		"@sveltejs/adapter-cloudflare@8.0.3": "patches/@sveltejs%2Fadapter-cloudflare@8.0.3.patch"

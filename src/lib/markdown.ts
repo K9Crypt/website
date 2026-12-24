@@ -1,6 +1,5 @@
-import type { Project } from '#lib/projects';
 import { EMAIL, SOCIALS } from '#lib/contact';
-import { FAQ_ITEMS, SITE_URL, getProjectUrl } from '#lib/seo';
+import { FAQ_ITEMS } from '#lib/seo';
 
 export const HOME_HEADLINE = 'Private software, built in the open.';
 export const HOME_DESCRIPTION =
@@ -18,17 +17,13 @@ const WHY_OPEN_SOURCE =
 const SECURITY_APPROACH =
 	"K9Crypt's public encryption core is available in k9crypt (JavaScript) and k9crypt-go (Go). The k9crypt-go V5 AEAD stack derives a master key once with PBKDF2-HMAC-SHA512, derives per-message keys with HMAC-SHA512 over the master key, salt, and time metadata, and encrypts with AES-256-GCM by default or ChaCha20-Poly1305 when selected. K9Crypt tools are local-first: they run on your own machine, and the data you put into them stays on your device instead of being sent to K9Crypt servers. Report vulnerabilities privately by emailing hi@k9crypt.xyz or through https://github.com/K9Crypt; please do not open a public GitHub issue for security reports.";
 
-const PROJECT_LICENSE =
-	'Public K9Crypt projects are released under the MIT license unless stated otherwise in the repository.';
+const LICENSE_NOTE =
+	'K9Crypt software is released under the MIT license unless stated otherwise in the repository.';
 
 const MACHINE_ENDPOINTS = `- Compact index: https://k9crypt.xyz/llms.txt
 - Full site content: https://k9crypt.xyz/llms-full.txt
-- Projects catalog (JSON): https://k9crypt.xyz/projects.json
 - Home Markdown: https://k9crypt.xyz/index.md
-- Projects Markdown: https://k9crypt.xyz/projects.md
-- Project Markdown pattern: https://k9crypt.xyz/projects/<slug>.md
 - Sitemap: https://k9crypt.xyz/sitemap.xml
-- Atom feed: https://k9crypt.xyz/feed.xml
 - Security contact: https://k9crypt.xyz/.well-known/security.txt`;
 
 function faqMarkdown() {
@@ -38,26 +33,6 @@ function faqMarkdown() {
 function contactMarkdown() {
 	const socials = SOCIALS.map((social) => `- ${social.label}: ${social.href}`).join('\n');
 	return `- Email: ${EMAIL}\n${socials}`;
-}
-
-function projectMarkdownList(projects: Project[]) {
-	if (projects.length === 0) return 'No public projects are available right now.';
-
-	return projects
-		.map(
-			(project) => `### ${project.name}
-
-${project.description}
-
-- Language: ${project.language ?? '—'}
-- License: ${project.license ?? 'No license'}
-- Last updated: ${project.pushedAt ?? project.updatedAt}
-- Stars: ${project.stars}
-- Page: ${getProjectUrl(project.name)}
-- Markdown: ${getProjectUrl(project.name)}.md
-- GitHub: ${project.url}`
-		)
-		.join('\n\n');
 }
 
 export function buildHomeMarkdown() {
@@ -87,7 +62,7 @@ ${faqMarkdown()}
 
 ## License
 
-${PROJECT_LICENSE}
+${LICENSE_NOTE}
 
 ## Contact
 
@@ -99,41 +74,7 @@ ${MACHINE_ENDPOINTS}
 `;
 }
 
-export function buildProjectsMarkdown(projects: Project[]) {
-	return `# K9Crypt projects
-
-> Public repositories from the K9Crypt GitHub organization.
-
-- Projects page: ${SITE_URL}/projects
-- JSON catalog: ${SITE_URL}/projects.json
-- Full site content: ${SITE_URL}/llms-full.txt
-
-## Projects
-
-${projectMarkdownList(projects)}
-`;
-}
-
-export function buildProjectMarkdown(project: Project, readmeMarkdown: string | null) {
-	const readme = readmeMarkdown?.trim() || 'No README is available for this repository.';
-
-	return `# ${project.name}
-
-${project.description}
-
-- Language: ${project.language ?? '—'}
-- License: ${project.license ?? 'No license'}
-- Last updated: ${project.pushedAt ?? project.updatedAt}
-- Canonical URL: ${getProjectUrl(project.name)}
-- GitHub URL: ${project.url}
-
-## README
-
-${readme}
-`;
-}
-
-export function buildLlmsFull(projects: Project[]) {
+export function buildLlmsFull() {
 	return `# K9Crypt
 
 > ${SITE_SUMMARY}
@@ -164,15 +105,11 @@ ${faqMarkdown()}
 
 ## License
 
-${PROJECT_LICENSE}
+${LICENSE_NOTE}
 
 ## Contact
 
 ${contactMarkdown()}
-
-## Projects
-
-${projectMarkdownList(projects)}
 
 ## Machine-readable endpoints
 

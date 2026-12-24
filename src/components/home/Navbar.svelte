@@ -11,20 +11,12 @@
 		label: string;
 		href: string;
 		description: string;
-		section?: 'projects' | 'contact';
 	};
 
 	const links: NavLink[] = [
 		{
-			label: 'Projects',
-			href: resolve('/projects'),
-			section: 'projects',
-			description: 'Open-source tools built in the open'
-		},
-		{
 			label: 'Contact',
 			href: `${resolve('/')}#contact`,
-			section: 'contact',
 			description: 'Questions, reports, and collaborations'
 		}
 	];
@@ -198,37 +190,27 @@
 		});
 	}
 
-	function handleNavClick(event: MouseEvent, link: NavLink) {
+	function handleNavClick(event: MouseEvent) {
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
 			return;
 		}
 
-		if (link.section === 'projects') {
-			if (!open) return;
-			event.preventDefault();
-			void closeMenu({ restoreFocus: false });
-			void goto(resolve('/projects'));
-			return;
-		}
+		event.preventDefault();
 
-		if (link.section === 'contact') {
-			event.preventDefault();
+		void (async () => {
+			const onHome = window.location.pathname === '/';
+			const wasOpen = open;
 
-			void (async () => {
-				const onHome = window.location.pathname === '/';
-				const wasOpen = open;
+			if (!onHome) {
+				if (wasOpen) void closeMenu({ restoreFocus: false });
+				await goto(resolve('/'));
+				await tick();
+			} else if (wasOpen) {
+				await closeMenu({ restoreFocus: false });
+			}
 
-				if (!onHome) {
-					if (wasOpen) void closeMenu({ restoreFocus: false });
-					await goto(resolve('/'));
-					await tick();
-				} else if (wasOpen) {
-					await closeMenu({ restoreFocus: false });
-				}
-
-				scrollToContact();
-			})();
-		}
+			scrollToContact();
+		})();
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -301,7 +283,7 @@
 					href={link.href}
 					variant={buttonVariant}
 					size="sm"
-					onclick={(event: MouseEvent) => handleNavClick(event, link)}
+					onclick={handleNavClick}
 					class="text-ink-muted hover:text-ink"
 				>
 					{link.label}
@@ -419,7 +401,7 @@
 					<a
 						data-menu-item
 						href={link.href}
-						onclick={(event: MouseEvent) => handleNavClick(event, link)}
+						onclick={handleNavClick}
 						class="menu-item group flex touch-manipulation items-center justify-between gap-4 border-b border-hairline py-5 transition-colors outline-none [-webkit-tap-highlight-color:transparent] active:bg-surface-hover sm:py-6"
 					>
 						<span class="flex min-w-0 flex-col gap-1.5">

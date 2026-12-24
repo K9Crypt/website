@@ -2,8 +2,6 @@ export const SITE_URL = 'https://k9crypt.xyz';
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
 export const FAQ_ID = `${SITE_URL}/#faq`;
-export const PROJECTS_URL = `${SITE_URL}/projects`;
-export const PROJECTS_BREADCRUMB_ID = `${PROJECTS_URL}#breadcrumb`;
 
 export type FaqItem = {
 	question: string;
@@ -14,12 +12,12 @@ export const FAQ_ITEMS: FaqItem[] = [
 	{
 		question: 'What is K9Crypt?',
 		answer:
-			'K9Crypt is an open-source software company that builds encrypted applications, libraries, and developer tools for private computing. Every project is developed in public on the K9Crypt GitHub organization.'
+			'K9Crypt is an open-source software company that builds encrypted applications, libraries, and developer tools for private computing. Everything is developed in public on the K9Crypt GitHub organization.'
 	},
 	{
-		question: 'What license do K9Crypt projects use?',
+		question: 'What license does K9Crypt software use?',
 		answer:
-			'K9Crypt projects are released under the MIT license. You can read, audit, use, and contribute to the source code, and every release is available on GitHub.'
+			'K9Crypt software is released under the MIT license. You can read, audit, use, and contribute to the source code, and every release is available on GitHub.'
 	},
 	{
 		question: 'Where is my data stored?',
@@ -29,12 +27,12 @@ export const FAQ_ITEMS: FaqItem[] = [
 	{
 		question: 'How do I report a security vulnerability?',
 		answer:
-			'Email hi@k9crypt.xyz with the affected project, a description of the issue, and the steps needed to reproduce it. Please report vulnerabilities privately instead of opening a public GitHub issue so the problem can be fixed before it is disclosed.'
+			'Email hi@k9crypt.xyz with the affected software, a description of the issue, and the steps needed to reproduce it. Please report vulnerabilities privately instead of opening a public GitHub issue so the problem can be fixed before it is disclosed.'
 	},
 	{
 		question: 'How can I contribute?',
 		answer:
-			'Visit github.com/k9crypt, explore the public repositories, and open an issue or pull request. Contributions, code reviews, and documentation fixes are welcome on every project.'
+			'Visit github.com/k9crypt, explore the public repositories, and open an issue or pull request. Contributions, code reviews, and documentation fixes are welcome across the organization.'
 	}
 ];
 
@@ -96,108 +94,6 @@ export function buildFaqPage() {
 			}
 		}))
 	};
-}
-
-export function buildProjectsBreadcrumb() {
-	return {
-		'@type': 'BreadcrumbList',
-		'@id': PROJECTS_BREADCRUMB_ID,
-		itemListElement: [
-			{
-				'@type': 'ListItem',
-				position: 1,
-				name: 'Home',
-				item: `${SITE_URL}/`
-			},
-			{
-				'@type': 'ListItem',
-				position: 2,
-				name: 'Projects',
-				item: PROJECTS_URL
-			}
-		]
-	};
-}
-
-export function getProjectUrl(slug: string) {
-	return `${PROJECTS_URL}/${encodeURIComponent(slug)}`;
-}
-
-export type ProjectSeoInput = {
-	name: string;
-	description: string;
-	url: string;
-	language: string | null;
-	license: string | null;
-	pushedAt: string | null;
-};
-
-export function buildProjectBreadcrumb(slug: string, name: string) {
-	const url = getProjectUrl(slug);
-
-	return {
-		'@type': 'BreadcrumbList',
-		'@id': `${url}#breadcrumb`,
-		itemListElement: [
-			{
-				'@type': 'ListItem',
-				position: 1,
-				name: 'Home',
-				item: `${SITE_URL}/`
-			},
-			{
-				'@type': 'ListItem',
-				position: 2,
-				name: 'Projects',
-				item: PROJECTS_URL
-			},
-			{
-				'@type': 'ListItem',
-				position: 3,
-				name,
-				item: url
-			}
-		]
-	};
-}
-
-export function buildProjectJsonLd(project: ProjectSeoInput) {
-	const url = getProjectUrl(project.name);
-	const breadcrumbId = `${url}#breadcrumb`;
-
-	return [
-		{
-			'@type': 'WebPage',
-			'@id': `${url}#webpage`,
-			url,
-			name: `${project.name} — K9Crypt`,
-			description: project.description,
-			isPartOf: {
-				'@type': 'WebSite',
-				'@id': WEBSITE_ID
-			},
-			breadcrumb: {
-				'@id': breadcrumbId
-			},
-			mainEntity: {
-				'@id': `${url}#software`
-			}
-		},
-		{
-			'@type': 'SoftwareSourceCode',
-			'@id': `${url}#software`,
-			name: project.name,
-			description: project.description,
-			codeRepository: project.url,
-			...(project.language ? { programmingLanguage: project.language } : {}),
-			...(project.license ? { license: `https://spdx.org/licenses/${project.license}.html` } : {}),
-			author: {
-				'@id': ORGANIZATION_ID
-			},
-			...(project.pushedAt ? { dateModified: project.pushedAt } : {})
-		},
-		buildProjectBreadcrumb(project.name, project.name)
-	];
 }
 
 export function serializeJsonLd(graph: Record<string, unknown>[]) {

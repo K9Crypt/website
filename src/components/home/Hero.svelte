@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { animate, prefersReducedMotion, stagger } from '#lib/animation';
 
 	let root: HTMLElement;
@@ -55,7 +53,6 @@
 		</p>
 
 		<div data-hero-fade class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-			<Button href={resolve('/projects')} class="px-4">Browse projects</Button>
 			<a
 				href="https://github.com/K9Crypt"
 				target="_blank"

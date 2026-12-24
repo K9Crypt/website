@@ -7,7 +7,6 @@ K9Crypt develops secure, local-first software under the MIT license. Its work sp
 ## Key links
 
 - Website: https://k9crypt.xyz
-- Projects: https://k9crypt.xyz/projects
 - GitHub: https://github.com/k9crypt
 - Email: hi@k9crypt.xyz
 - X: https://x.com/k9crypt
@@ -16,24 +15,9 @@ K9Crypt develops secure, local-first software under the MIT license. Its work sp
 ## Machine-readable
 
 - Full site content (Markdown): https://k9crypt.xyz/llms-full.txt
-- Projects catalog (JSON): https://k9crypt.xyz/projects.json
 - Home Markdown: https://k9crypt.xyz/index.md
-- Projects Markdown: https://k9crypt.xyz/projects.md
-- Per-project Markdown: https://k9crypt.xyz/projects/<slug>.md
 - Sitemap: https://k9crypt.xyz/sitemap.xml
-- Atom feed: https://k9crypt.xyz/feed.xml
 - Security contact: https://k9crypt.xyz/.well-known/security.txt
-
-## Public projects
-
-- **k9crypt** (JavaScript): K9Crypt encryption module with versioned, time-scoped payloads, random per-payload salt, authenticated time metadata, optional freshness checks, and compression controls. https://github.com/K9Crypt/module · Project page: https://k9crypt.xyz/projects/module · Markdown: https://k9crypt.xyz/projects/module.md
-- **k9crypt-go** (Go): Production-focused AEAD encryption library using a V5 payload format, AES-256-GCM or ChaCha20-Poly1305, PBKDF2-HMAC-SHA512 master key derivation, and HMAC-SHA512 per-message key expansion. https://github.com/K9Crypt/k9crypt-go · Project page: https://k9crypt.xyz/projects/k9crypt-go · Markdown: https://k9crypt.xyz/projects/k9crypt-go.md
-- **python-module** (Python): Multi-layer AES-256 encryption library with PBKDF2 key derivation and HMAC-SHA512 verification. https://github.com/K9Crypt/python-module · Project page: https://k9crypt.xyz/projects/python-module · Markdown: https://k9crypt.xyz/projects/python-module.md
-- **k9db** (JavaScript): High-performance, encrypted NoSQL database with modular validation, querying, backup, and relationships. https://github.com/K9Crypt/k9db · Project page: https://k9crypt.xyz/projects/k9db · Markdown: https://k9crypt.xyz/projects/k9db.md
-- **k9vault** (Python): Application for securely uploading and encrypting photos with a user-held key. https://github.com/K9Crypt/k9vault · Project page: https://k9crypt.xyz/projects/k9vault · Markdown: https://k9crypt.xyz/projects/k9vault.md
-- **k9guard** (TypeScript): Cryptographic CAPTCHA and challenge validation module with single-use nonces and adaptive difficulty. https://github.com/K9Crypt/k9guard · Project page: https://k9crypt.xyz/projects/k9guard · Markdown: https://k9crypt.xyz/projects/k9guard.md
-- **k9shield** (JavaScript): Security middleware for Express and Node.js covering DDoS heuristics, rate limiting, CSRF, webhook verification, and DLP helpers. https://github.com/K9Crypt/k9shield · Project page: https://k9crypt.xyz/projects/k9shield · Markdown: https://k9crypt.xyz/projects/k9shield.md
-- **status** (Svelte): Real-time status monitoring application. https://github.com/K9Crypt/status · Project page: https://k9crypt.xyz/projects/status · Markdown: https://k9crypt.xyz/projects/status.md
 
 ## Security
 
@@ -42,28 +26,26 @@ K9Crypt's public encryption core is available in k9crypt (JavaScript) and k9cryp
 ## FAQ
 
 ### What is K9Crypt?
-K9Crypt is an open-source software company that builds encrypted applications, libraries, and developer tools for private computing. Every project is developed in public on the K9Crypt GitHub organization.
+K9Crypt is an open-source software company that builds encrypted applications, libraries, and developer tools for private computing. Everything is developed in public on the K9Crypt GitHub organization.
 
-### What license do K9Crypt projects use?
-K9Crypt projects are released under the MIT license. You can read, audit, use, and contribute to the source code, and every release is available on GitHub.
+### What license does K9Crypt software use?
+K9Crypt software is released under the MIT license. You can read, audit, use, and contribute to the source code, and every release is available on GitHub.
 
 ### Where is my data stored?
 K9Crypt tools are local-first. They run on your own machine, and the data you put into them stays on your device instead of being sent to K9Crypt servers. There is no account and no hosted data collection.
 
 ### How do I report a security vulnerability?
-Email hi@k9crypt.xyz with the affected project, a description of the issue, and the steps needed to reproduce it. Please report vulnerabilities privately instead of opening a public GitHub issue so the problem can be fixed before it is disclosed.
+Email hi@k9crypt.xyz with the affected software, a description of the issue, and the steps needed to reproduce it. Please report vulnerabilities privately instead of opening a public GitHub issue so the problem can be fixed before it is disclosed.
 
 ### How can I contribute?
-Visit github.com/k9crypt, explore the public repositories, and open an issue or pull request. Contributions, code reviews, and documentation fixes are welcome on every project.
+Visit github.com/k9crypt, explore the public repositories, and open an issue or pull request. Contributions, code reviews, and documentation fixes are welcome across the organization.
 
 ## License
 
-Public K9Crypt projects are released under the MIT license unless stated otherwise in the repository.
+K9Crypt software is released under the MIT license unless stated otherwise in the repository.
 
 ## Optional
 
 - [K9Crypt website](https://k9crypt.xyz)
-- [K9Crypt projects](https://k9crypt.xyz/projects)
-- [K9Crypt projects JSON](https://k9crypt.xyz/projects.json)
 - [K9Crypt full content](https://k9crypt.xyz/llms-full.txt)
 - [K9Crypt on GitHub](https://github.com/k9crypt)

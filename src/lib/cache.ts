@@ -5,12 +5,8 @@ const CACHE_RULES: Array<[RegExp, string]> = [
 	[/^\/(robots\.txt|site\.webmanifest)$/, 'public, max-age=3600, stale-while-revalidate=86400'],
 	[/^\/\.well-known\/security\.txt$/, 'public, max-age=86400, stale-while-revalidate=604800'],
 	[/^\/og\//, 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400'],
-	[
-		/^\/(llms\.txt|llms-full\.txt|projects\.json)$/,
-		'public, max-age=300, stale-while-revalidate=3600'
-	],
-	[/^\/(index|projects)\.md$/, 'public, max-age=300, stale-while-revalidate=3600'],
-	[/^\/projects\/[^/]+\.md$/, 'public, max-age=300, stale-while-revalidate=3600']
+	[/^\/(llms\.txt|llms-full\.txt)$/, 'public, max-age=300, stale-while-revalidate=3600'],
+	[/^\/index\.md$/, 'public, max-age=300, stale-while-revalidate=3600']
 ];
 
 export function cacheControlForPath(pathname: string): string | null {

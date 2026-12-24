@@ -5,7 +5,6 @@ import sans500Inline from './og-assets/ibm-plex-sans-latin-500-normal.woff?inlin
 import mono400Inline from './og-assets/ibm-plex-mono-latin-400-normal.woff?inline';
 import mono500Inline from './og-assets/ibm-plex-mono-latin-500-normal.woff?inline';
 import logoInline from './og-assets/k9crypt-white.png?inline';
-import type { Project } from '#lib/projects';
 
 const palette = {
 	canvas: '#0D0E0A',
@@ -74,18 +73,6 @@ function getFonts(): NonNullable<Parameters<typeof satori>[1]['fonts']> {
 
 function getLogo() {
 	return logoInline;
-}
-
-function truncateDescription(description: string, maxLength = 130) {
-	const clean = description.trim().replace(/\s+/g, ' ');
-
-	if (clean.length <= maxLength) return clean;
-
-	const cut = clean.slice(0, maxLength - 1);
-	const lastSpace = cut.lastIndexOf(' ');
-	const trimmed = lastSpace > 45 ? cut.slice(0, lastSpace) : cut;
-
-	return `${trimmed.trimEnd()}…`;
 }
 
 function header(label: string): OgNode {
@@ -394,36 +381,6 @@ export function buildHomeOgContent(): OgContent {
 	};
 }
 
-export function buildProjectsOgContent(): OgContent {
-	return {
-		label: 'k9crypt.xyz',
-		eyebrow: 'PUBLIC REPOSITORIES',
-		lines: ['Open-source', 'projects'],
-		titleSize: 74,
-		description: 'Encrypted applications, libraries, and developer tools built in the open.',
-		footerLeft: 'Open source / MIT licensed',
-		footerRight: 'github.com/k9crypt'
-	};
-}
-
-export function buildProjectOgContent(project: Project): OgContent {
-	return {
-		label: 'PROJECT',
-		eyebrow: `github.com/K9Crypt/${project.name}`,
-		lines: [project.name],
-		titleFont: 'IBM Plex Mono',
-		titleSize: 76,
-		titleTracking: '-0.05em',
-		description: truncateDescription(project.description),
-		meta: [
-			{ label: 'LANGUAGE', value: project.language ?? '—' },
-			{ label: 'LICENSE', value: project.license ?? 'No license' }
-		],
-		footerLeft: 'K9Crypt',
-		footerRight: 'k9crypt.xyz'
-	};
-}
-
 async function renderContent(content: OgContent): Promise<Uint8Array> {
 	const svg = await satori(buildFrame(content), {
 		width: 1200,
@@ -448,12 +405,4 @@ async function renderContent(content: OgContent): Promise<Uint8Array> {
 
 export function renderHomeOg() {
 	return renderContent(buildHomeOgContent());
-}
-
-export function renderProjectsOg() {
-	return renderContent(buildProjectsOgContent());
-}
-
-export function renderProjectOg(project: Project) {
-	return renderContent(buildProjectOgContent(project));
 }

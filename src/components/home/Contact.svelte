@@ -54,8 +54,8 @@
 				</h2>
 
 				<p data-contact-reveal class="mt-5 max-w-xl text-[15px] leading-7 text-ink/80">
-					Have a question about a project, a security report, or a collaboration? Email us directly,
-					or find K9Crypt on the platforms below.
+					Have a question about our software, a security report, or a collaboration? Email us
+					directly, or find K9Crypt on the platforms below.
 				</p>
 			</div>
 
