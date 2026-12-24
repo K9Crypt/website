@@ -1,0 +1,226 @@
+diff --git a/config.js b/config.js
+index 8a6a34c889ed911cc1d70a92a71df55a73a6bae7..d385b25cd1d2652b205f840f34015b019b4a7116 100644
+--- a/config.js
++++ b/config.js
+@@ -1,5 +1,6 @@
+ /** @import { Plugin } from 'vite' */
+ /** @import { WorkerConfig } from '@cloudflare/vite-plugin' */
++import fs from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import { cloudflare } from '@cloudflare/vite-plugin';
+@@ -10,7 +11,9 @@ const useful_cloudflare_plugins = new Set([
+ 	// alias Node.js builtins to the polyfills workerd uses and leave the rest as imports
+ 	'vite-plugin-cloudflare:nodejs-als',
+ 	'vite-plugin-cloudflare:nodejs-compat',
+-	'vite-plugin-cloudflare:nodejs-compat-warnings'
++	'vite-plugin-cloudflare:nodejs-compat-warnings',
++	// turns `.wasm?init` imports into `.wasm` imports
++	'vite-plugin-cloudflare:wasm-helper'
+ ]);
+ 
+ /** @type {Plugin['apply']} */
+@@ -64,9 +67,75 @@ export function plugin_config(config_path, set_worker_config) {
+ 	}
+ 
+ 	return [
+-		...plugins
+-			.filter((plugin) => useful_cloudflare_plugins.has(plugin.name))
+-			.map((plugin) => /** @satisfies {Plugin} */ ({ ...plugin, apply: is_dev_or_build })),
++		...plugins.flatMap((plugin) => {
++			if (useful_cloudflare_plugins.has(plugin.name)) {
++				return [{ ...plugin, apply: is_dev_or_build }];
++			}
++
++			// leaves `.wasm` imports in the server output for workerd to import
++			if (plugin.name === 'vite-plugin-cloudflare:additional-modules') {
++				const resolve_id = /** @type {Extract<Plugin['resolveId'], { handler: unknown }>} */ (
++					plugin.resolveId
++				);
++
++				const wasm = /\.wasm(\?module)?$/;
++				/** @type {Map<string, string>} the module references we created and the files they point to */
++				const references = new Map();
++
++				return /** @satisfies {Plugin[]} */ ([
++					{
++						...plugin,
++						apply: 'build',
++						resolveId: {
++							filter: { id: [wasm, /^#/] },
++							async handler(source, importer, options) {
++								const resolved = await this.resolve(source, importer, options);
++								// it also handles `.txt`, `.html`, `.sql` and `.bin` imports, which we leave to vite
++								if (!resolved || !wasm.test(resolved.id)) return resolved;
++
++								const result = await resolve_id.handler.call(this, source, importer, options);
++								if (result && typeof result === 'object') {
++									references.set(result.id, resolved.id.replace(wasm, '.wasm'));
++								}
++								return result;
++							}
++						},
++						// the plugin's own hook reads and emits any file named by text shaped like a
++						// reference, so we only rewrite the exact references we created
++						renderChunk: {
++							filter: { code: { include: '__CLOUDFLARE_MODULE__' } },
++							async handler(code, chunk) {
++								let output = code;
++
++								for (const [id, file] of references) {
++									if (!output.includes(id)) continue;
++
++									const file_name = this.getFileName(
++										this.emitFile({
++											type: 'asset',
++											name: path.basename(file),
++											originalFileName: file,
++											source: await fs.promises.readFile(file)
++										})
++									);
++									const relative = path.posix.relative(
++										path.posix.dirname(chunk.fileName),
++										file_name
++									);
++									const import_path = relative.startsWith('.') ? relative : `./${relative}`;
++									output = output.split(id).join(import_path);
++								}
++
++								if (output === code) return;
++								return { code: output, map: null };
++							}
++						}
++					}
++				]);
++			}
++
++			return [];
++		}),
+ 		{
+ 			name: 'vite-plugin-sveltekit-adapter-cloudflare-environment',
+ 			apply: is_dev_or_build,
+diff --git a/index.js b/index.js
+index 0085c5453130ccad2cd6af547bd3e2ac5340ddfe..894bcd85d88c12b12841d7dd829db08e7e2e420f 100644
+--- a/index.js
++++ b/index.js
+@@ -9,6 +9,7 @@ import { getPlatformProxy, unstable_readConfig } from 'wrangler';
+ import { exactRegex } from '@rolldown/pluginutils';
+ import { getRequest } from '@sveltejs/kit/node';
+ import { is_dev_or_build, plugin_config } from './config.js';
++import { plugin_wasm, restore_wasm_imports } from './wasm.js';
+ import {
+ 	is_building_for_cloudflare_pages,
+ 	validate_worker_settings,
+@@ -139,6 +140,8 @@ export default function (options = {}) {
+ 					ASSETS_BINDING: assets_binding
+ 				}
+ 			});
++			restore_wasm_imports(builder.getServerDirectory());
++			restore_wasm_imports(assets_dest);
+ 			if (builder.hasServerInstrumentationFile()) {
+ 				const initializer = builder.createInstrumentationInitializer({
+ 					outputDirectory: worker_dest_dir,
+@@ -211,6 +214,7 @@ export default function (options = {}) {
+ 			},
+ 			plugins: [
+ 				...plugin_config(options.config, (config) => (worker_config = config)),
++				...plugin_wasm(),
+ 				{
+ 					name: 'vite-plugin-sveltekit-adapter-cloudflare-env',
+ 					apply: is_dev_or_build,
+diff --git a/wasm.js b/wasm.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..75f6e38d6d8b73d1f9d2a511dbbd601ece346a12
+--- /dev/null
++++ b/wasm.js
+@@ -0,0 +1,90 @@
++/** @import { Plugin } from 'vite' */
++import fs from 'node:fs';
++import path from 'node:path';
++
++// a relative `.wasm` or `.wasm.js` import, up to the closing quote
++const wasm_import = /((?:\bfrom|\bimport)\s*\(?\s*(["'])(\.{1,2}\/[^"'\n]*?\.wasm))(?:\.js)?\2/g;
++
++/** @param {string} file expression for the path or url of the `.wasm` file */
++const node_module = (file) =>
++	`import fs from 'node:fs';\nexport default new WebAssembly.Module(fs.readFileSync(${file}));\n`;
++
++// TODO: the plugin will not be needed if dev, analysis, or prerender run in workerd
++/**
++ * node cannot import `.wasm` as a `WebAssembly.Module` like workerd does, so we stub them in dev
++ * @returns {Plugin[]}
++ */
++export function plugin_wasm() {
++	return [
++		{
++			name: 'vite-plugin-sveltekit-adapter-cloudflare-wasm-dev',
++			enforce: 'pre',
++			apply: 'serve',
++			applyToEnvironment: (environment) => environment.name === 'ssr',
++			load: {
++				filter: { id: /\.wasm(\?module)?$/ },
++				handler: (id) => node_module(JSON.stringify(id.replace(/\?module$/, '')))
++			}
++		},
++		{
++			name: 'vite-plugin-sveltekit-adapter-cloudflare-wasm-build',
++			apply: 'build',
++			applyToEnvironment: (environment) => environment.name === 'ssr',
++			generateBundle(_options, bundle) {
++				/** @type {Set<string>} */
++				const emitted = new Set();
++
++				for (const chunk of Object.values(bundle)) {
++					if (chunk.type !== 'chunk') continue;
++
++					chunk.code = chunk.code.replace(wasm_import, (match, start, quote, specifier) => {
++						const wasm = path.posix.join(path.posix.dirname(chunk.fileName), specifier);
++						// text that looks like an import does not point at an emitted file
++						if (!bundle[wasm]) return match;
++
++						const file = `${wasm}.js`;
++						const source = node_module(
++							`new URL('./${path.posix.basename(specifier)}', import.meta.url)`
++						);
++						if (!emitted.has(file)) this.emitFile({ type: 'asset', fileName: file, source });
++						emitted.add(file);
++						return `${start}.js${quote}`;
++					});
++				}
++			}
++		}
++	];
++}
++
++/**
++ * Restore the native workerd WASM importing statements after the build
++ * @param {string} directory
++ */
++export function restore_wasm_imports(directory) {
++	if (!fs.existsSync(directory)) return;
++
++	/** @type {Set<string>} */
++	const stand_ins = new Set();
++
++	for (const file of fs.readdirSync(directory, { recursive: true, encoding: 'utf8' })) {
++		if (!file.endsWith('.js')) continue;
++
++		const file_path = path.join(directory, file);
++		if (file.endsWith('.wasm.js') && fs.existsSync(file_path.slice(0, -3))) {
++			stand_ins.add(file_path);
++			continue;
++		}
++
++		const contents = fs.readFileSync(file_path, 'utf8');
++		const restored = contents.replace(wasm_import, (match, start, quote, specifier) => {
++			const stand_in = path.resolve(path.dirname(file_path), `${specifier}.js`);
++			if (!match.endsWith(`.js${quote}`) || !fs.existsSync(stand_in)) return match;
++
++			// pad outside the string literal so source map columns stay valid
++			return `${start}${quote}   `;
++		});
++		if (restored !== contents) fs.writeFileSync(file_path, restored);
++	}
++
++	for (const file of stand_ins) fs.rmSync(file);
++}
