@@ -121,7 +121,7 @@
 				Open-source projects
 			</h2>
 			<p data-projects-reveal class="mt-5 text-[15px] leading-7 text-ink/80">
-				A living index of what we build in public, pulled straight from the K9Crypt GitHub
+				A living index of what we build in public, pulled straight from the K9Crypt Github
 				organization.
 			</p>
 		</div>
@@ -136,7 +136,7 @@
 						rel="noreferrer"
 						class="mt-3 inline-block text-[13px] font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:decoration-ink"
 					>
-						Open K9Crypt on GitHub
+						Open K9Crypt on Github
 					</a>
 				</div>
 			{:else if featured}

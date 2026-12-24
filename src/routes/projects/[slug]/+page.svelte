@@ -129,7 +129,7 @@
 
 			<div data-project-reveal class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
 				<Button href={project.url} target="_blank" rel="external noreferrer" size="sm" class="px-3">
-					View on GitHub
+					View on Github
 					<Icon name="solar:arrow-right-up-bold" size="sm" />
 				</Button>
 

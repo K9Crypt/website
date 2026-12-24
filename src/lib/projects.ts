@@ -94,7 +94,7 @@ export async function fetchOrgProjects(): Promise<ProjectsResult> {
 		return {
 			projects: [],
 			latestPushedAt: null,
-			error: 'Public repositories could not be loaded from GitHub right now.'
+			error: 'Public repositories could not be loaded from Github right now.'
 		};
 	}
 }

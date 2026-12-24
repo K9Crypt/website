@@ -62,7 +62,7 @@
 				rel="noreferrer"
 				class="text-[13px] font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:decoration-ink"
 			>
-				View source on GitHub
+				View source on Github
 			</a>
 		</div>
 	</div>

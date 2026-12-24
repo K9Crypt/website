@@ -130,7 +130,7 @@ async function getReadmeData(repoName: string): Promise<ReadmeCacheEntry> {
 			expires: 0,
 			html: null,
 			markdown: null,
-			error: 'The README could not be loaded from GitHub right now.'
+			error: 'The README could not be loaded from Github right now.'
 		};
 	}
 }

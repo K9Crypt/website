@@ -8,7 +8,7 @@ export type SocialLink = {
 
 export const SOCIALS: SocialLink[] = [
 	{
-		label: 'GitHub',
+		label: 'Github',
 		display: 'github.com/k9crypt',
 		href: 'https://github.com/k9crypt'
 	},
