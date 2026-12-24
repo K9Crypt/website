@@ -1,0 +1,17 @@
+{
+	"name": "K9Crypt",
+	"short_name": "K9Crypt",
+	"description": "Open-source security tools for private computing.",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#0D0E0A",
+	"theme_color": "#0D0E0A",
+	"icons": [
+		{
+			"src": "/assets/logos/k9crypt-white.png",
+			"type": "image/png",
+			"sizes": "2048x2048",
+			"purpose": "any maskable"
+		}
+	]
+}
