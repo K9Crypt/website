@@ -35,7 +35,17 @@
 			class="mt-8 flex flex-col gap-2 border-t border-hairline pt-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between"
 		>
 			<span>© 2024 - {currentYear} K9Crypt</span>
-			<span>Made with ♥ by Pimatis</span>
+			<span>
+				Made with ♥ by
+				<a
+					href="https://github.com/pimatis"
+					target="_blank"
+					rel="external noreferrer"
+					class="text-ink-muted underline decoration-transparent underline-offset-4 transition-colors hover:text-volt hover:decoration-volt"
+				>
+					Pimatis
+				</a>
+			</span>
 		</div>
 	</div>
 </footer>
