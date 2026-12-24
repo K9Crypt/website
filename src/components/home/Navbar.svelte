@@ -5,24 +5,21 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/icon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-
-	function prefersReducedMotion() {
-		return browser && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	}
+	import { animate, createTimeline, prefersReducedMotion, stagger } from '#lib/animation';
 
 	type NavLink = {
 		label: string;
 		href: string;
 		description: string;
-		external?: boolean;
-		section?: string;
+		section?: 'projects' | 'contact';
 	};
 
 	const links: NavLink[] = [
 		{
 			label: 'Projects',
 			href: resolve('/projects'),
-			description: 'Secure tools built for everyday work'
+			section: 'projects',
+			description: 'Open-source tools built in the open'
 		},
 		{
 			label: 'Contact',
@@ -33,15 +30,18 @@
 	];
 
 	let open = $state(false);
-	let visible = $state(false);
+	let mounted = $state(false);
 	let isMobile = $state(false);
 	let scrolled = $state(false);
 	let menuButton = $state<HTMLButtonElement | null>(null);
 	let closeButton = $state<HTMLButtonElement | null>(null);
+	let overlay = $state<HTMLDivElement | null>(null);
 
 	const buttonVariant = $derived(isMobile ? 'secondary' : 'ghost');
 
-	let closeTimer: ReturnType<typeof setTimeout> | null = null;
+	let openTimeline: ReturnType<typeof createTimeline> | null = null;
+	let closeTimeline: ReturnType<typeof createTimeline> | null = null;
+	let closePromise: Promise<void> | null = null;
 	let closeWaiters: Array<() => void> = [];
 
 	function lockScroll() {
@@ -54,105 +54,210 @@
 		document.documentElement.classList.remove('menu-open');
 	}
 
+	function menuItems(): HTMLElement[] {
+		return overlay ? Array.from(overlay.querySelectorAll<HTMLElement>('[data-menu-item]')) : [];
+	}
+
+	function cancelAnimations() {
+		openTimeline?.cancel();
+		closeTimeline?.cancel();
+		openTimeline = null;
+		closeTimeline = null;
+	}
+
+	function resolveCloseWaiters() {
+		for (const resolveClose of closeWaiters.splice(0)) resolveClose();
+	}
+
 	function finishClose() {
-		if (closeTimer) {
-			clearTimeout(closeTimer);
-			closeTimer = null;
-		}
-
-		visible = false;
+		cancelAnimations();
+		mounted = false;
+		open = false;
+		closePromise = null;
 		unlockScroll();
-
-		for (const resolveClose of closeWaiters.splice(0)) {
-			resolveClose();
-		}
+		resolveCloseWaiters();
 	}
 
 	function openMenu() {
 		if (open) return;
 
-		if (closeTimer) {
-			clearTimeout(closeTimer);
-			closeTimer = null;
-		}
-
-		for (const resolveClose of closeWaiters.splice(0)) {
-			resolveClose();
-		}
+		cancelAnimations();
+		resolveCloseWaiters();
+		closePromise = null;
 
 		open = true;
-		visible = true;
+		mounted = true;
 		lockScroll();
-		void tick().then(() => closeButton?.focus());
-	}
 
-	function closeMenu(): Promise<void> {
-		if (!open) {
-			if (!visible) unlockScroll();
-			return Promise.resolve();
-		}
+		void tick().then(() => {
+			if (!open || !overlay) return;
 
-		open = false;
-		menuButton?.focus();
+			closeButton?.focus({ preventScroll: true });
+			const items = menuItems();
 
-		if (prefersReducedMotion()) {
-			finishClose();
-			return Promise.resolve();
-		}
-
-		return new Promise((resolveClose) => {
-			closeWaiters.push(resolveClose);
-
-			if (!closeTimer) {
-				closeTimer = setTimeout(finishClose, 360);
+			if (prefersReducedMotion()) {
+				overlay.style.transform = 'translateY(0)';
+				for (const item of items) {
+					item.style.opacity = '1';
+					item.style.transform = 'none';
+				}
+				return;
 			}
+
+			openTimeline = createTimeline({
+				onComplete: () => {
+					openTimeline = null;
+				}
+			});
+			openTimeline
+				.add(overlay, { translateY: ['-100%', '0%'], duration: 420, ease: 'outExpo' }, 0)
+				.add(
+					items,
+					{
+						opacity: [0, 1],
+						translateY: [20, 0],
+						duration: 500,
+						delay: stagger(55),
+						ease: 'outExpo'
+					},
+					110
+				);
 		});
 	}
 
-	function scrollToElement(target: HTMLElement) {
-		const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 64);
-		window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+	function closeMenu({ restoreFocus = true } = {}): Promise<void> {
+		if (!open && !mounted) return Promise.resolve();
+		if (closePromise) return closePromise;
+
+		open = false;
+
+		if (!mounted || !overlay) {
+			unlockScroll();
+			if (restoreFocus) menuButton?.focus({ preventScroll: true });
+			return Promise.resolve();
+		}
+
+		const promise = new Promise<void>((resolveClose) => {
+			closeWaiters.push(resolveClose);
+		});
+		closePromise = promise;
+
+		if (prefersReducedMotion()) {
+			finishClose();
+			if (restoreFocus) menuButton?.focus({ preventScroll: true });
+			return promise;
+		}
+
+		cancelAnimations();
+		const items = menuItems();
+
+		closeTimeline = createTimeline({
+			onComplete: () => {
+				finishClose();
+				if (restoreFocus) menuButton?.focus({ preventScroll: true });
+			}
+		});
+		closeTimeline
+			.add(
+				items,
+				{
+					opacity: 0,
+					translateY: 10,
+					duration: 150,
+					delay: stagger(12),
+					ease: 'inQuad'
+				},
+				0
+			)
+			.add(overlay, { translateY: '-100%', duration: 300, ease: 'inOutQuad' }, 55);
+
+		return promise;
+	}
+
+	function scrollToContact() {
+		const contact = document.getElementById('contact');
+		if (!contact) return;
+
+		const top = Math.max(0, contact.getBoundingClientRect().top + window.scrollY - 56);
+
+		if (prefersReducedMotion()) {
+			window.scrollTo(0, top);
+			history.replaceState(null, '', '/#contact');
+			return;
+		}
+
+		const state = { y: window.scrollY };
+		const distance = Math.abs(top - state.y);
+
+		animate(state, {
+			y: top,
+			duration: Math.min(850, Math.max(420, distance * 0.4)),
+			ease: 'inOutQuad',
+			onUpdate: () => window.scrollTo(0, state.y),
+			onComplete: () => history.replaceState(null, '', '/#contact')
+		});
 	}
 
 	function handleNavClick(event: MouseEvent, link: NavLink) {
-		if (link.external) {
-			if (open) void closeMenu();
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+			return;
+		}
+
+		if (link.section === 'projects') {
+			if (!open) return;
+			event.preventDefault();
+			void closeMenu({ restoreFocus: false });
+			void goto(resolve('/projects'));
 			return;
 		}
 
 		if (link.section === 'contact') {
-			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-				return;
-			}
-
 			event.preventDefault();
 
 			void (async () => {
-				if (open) await closeMenu();
+				const onHome = window.location.pathname === '/';
+				const wasOpen = open;
 
-				if (window.location.pathname !== '/') {
+				if (!onHome) {
+					if (wasOpen) void closeMenu({ restoreFocus: false });
 					await goto(resolve('/'));
 					await tick();
+				} else if (wasOpen) {
+					await closeMenu({ restoreFocus: false });
 				}
 
-				const contact = document.getElementById('contact');
-
-				if (contact) {
-					history.replaceState(null, '', '/#contact');
-					scrollToElement(contact);
-				}
+				scrollToContact();
 			})();
-
-			return;
 		}
-
-		if (open) void closeMenu();
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && open) {
+		if (!open || !overlay) return;
+
+		if (event.key === 'Escape') {
 			event.preventDefault();
 			void closeMenu();
+			return;
+		}
+
+		if (event.key !== 'Tab') return;
+
+		const focusable = Array.from(
+			overlay.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+		).filter((element) => element.offsetParent !== null);
+
+		if (!focusable.length) return;
+
+		const first = focusable[0];
+		const last = focusable[focusable.length - 1];
+		const active = document.activeElement;
+
+		if (event.shiftKey && (active === first || !overlay.contains(active))) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && (active === last || !overlay.contains(active))) {
+			event.preventDefault();
+			first.focus();
 		}
 	}
 
@@ -180,10 +285,8 @@
 	});
 
 	onDestroy(() => {
-		if (closeTimer) clearTimeout(closeTimer);
-		for (const resolveClose of closeWaiters.splice(0)) {
-			resolveClose();
-		}
+		cancelAnimations();
+		resolveCloseWaiters();
 		if (browser) document.documentElement.classList.remove('menu-open');
 	});
 </script>
@@ -193,13 +296,11 @@
 <header class={['sticky top-0 z-50 bg-canvas', scrolled && 'border-b border-hairline']}>
 	<div class="relative mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
 		<nav aria-label="Primary" class="hidden items-center gap-1 md:flex">
-			{#each links as link (link.href)}
+			{#each links as link (link.label)}
 				<Button
 					href={link.href}
 					variant={buttonVariant}
 					size="sm"
-					target={link.external ? '_blank' : undefined}
-					rel={link.external ? 'noreferrer' : undefined}
 					onclick={(event: MouseEvent) => handleNavClick(event, link)}
 					class="text-ink-muted hover:text-ink"
 				>
@@ -211,7 +312,7 @@
 		<Button
 			bind:ref={menuButton}
 			type="button"
-			variant={buttonVariant}
+			variant="secondary"
 			size="sm"
 			aria-expanded={open}
 			aria-controls="site-menu"
@@ -261,131 +362,131 @@
 	</div>
 </header>
 
-<div
-	id="site-menu"
-	role="dialog"
-	aria-modal="true"
-	aria-label="Site menu"
-	aria-hidden={!open}
-	inert={!open}
-	class={[
-		'site-menu fixed inset-0 z-[100] flex flex-col bg-canvas',
-		open && 'is-open',
-		!visible && 'invisible'
-	]}
->
+{#if mounted}
 	<div
-		class="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6"
+		id="site-menu"
+		bind:this={overlay}
+		role="dialog"
+		aria-modal="true"
+		aria-label="Site menu"
+		aria-hidden={!open}
+		inert={!open}
+		class={[
+			'menu-shell fixed inset-0 z-[100] flex flex-col overflow-hidden bg-canvas select-none',
+			!open && 'pointer-events-none'
+		]}
 	>
-		<a
-			href={resolve('/')}
-			aria-label="K9Crypt home"
-			onclick={() => void closeMenu()}
-			class="flex size-8 items-center justify-center"
+		<div
+			data-menu-item
+			class="menu-item mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between px-4 sm:px-6"
 		>
-			<img
-				src="/assets/logos/k9crypt-white.png"
-				alt="K9Crypt"
-				class="block size-full object-contain"
-			/>
-		</a>
+			<a
+				href={resolve('/')}
+				aria-label="K9Crypt home"
+				onclick={() => {
+					if (open) void closeMenu({ restoreFocus: false });
+				}}
+				class="flex size-8 items-center justify-center rounded-lg outline-none"
+			>
+				<img
+					src="/assets/logos/k9crypt-white.png"
+					alt="K9Crypt"
+					class="block size-full object-contain"
+				/>
+			</a>
 
-		<Button
-			bind:ref={closeButton}
-			type="button"
-			variant={buttonVariant}
-			size="sm"
-			aria-label="Close menu"
-			onclick={() => void closeMenu()}
-			class="text-ink-muted hover:text-ink"
+			<Button
+				bind:ref={closeButton}
+				type="button"
+				variant="secondary"
+				size="sm"
+				aria-label="Close menu"
+				onclick={() => void closeMenu()}
+				class="text-ink-muted hover:text-ink"
+			>
+				<Icon name="solar:close-circle-bold" size="sm" />
+				<span>Close</span>
+			</Button>
+		</div>
+
+		<nav
+			aria-label="Primary mobile"
+			class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col justify-center overflow-y-auto px-4 py-4 sm:px-6"
 		>
-			<Icon name="solar:close-circle-bold" size="sm" />
-			<span>Close</span>
-		</Button>
-	</div>
-
-	<nav
-		aria-label="Primary mobile"
-		class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-2.5 px-4 pb-4 sm:gap-3 sm:px-6 sm:pb-6"
-	>
-		{#each links as link, index (link.href)}
-			<div class="flex min-h-0 flex-1 overflow-hidden">
-				<div class="site-menu-item flex w-full" style={`--menu-delay: ${60 + index * 55}ms`}>
-					<Button
+			<div class="border-t border-hairline">
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are already resolved; Contact appends a hash fragment -->
+				{#each links as link (link.label)}
+					<a
+						data-menu-item
 						href={link.href}
-						variant={buttonVariant}
-						size="sm"
-						target={link.external ? '_blank' : undefined}
-						rel={link.external ? 'noreferrer' : undefined}
 						onclick={(event: MouseEvent) => handleNavClick(event, link)}
-						class="group flex h-full w-full flex-col items-stretch justify-between gap-0 rounded-xl border-hairline px-4 py-4 text-left whitespace-normal sm:px-5 sm:py-5"
+						class="menu-item group flex touch-manipulation items-center justify-between gap-4 border-b border-hairline py-5 transition-colors outline-none [-webkit-tap-highlight-color:transparent] active:bg-surface-hover sm:py-6"
 					>
-						<span class="flex w-full justify-end">
+						<span class="flex min-w-0 flex-col gap-1.5">
 							<span
-								class="flex size-8 items-center justify-center rounded-lg border border-hairline bg-recessed text-ink-muted shadow-field transition-colors group-hover:border-strong group-hover:text-volt"
-							>
-								<Icon
-									name={link.external ? 'solar:arrow-right-up-bold' : 'solar:arrow-right-bold'}
-									size="sm"
-								/>
-							</span>
-						</span>
-
-						<span class="flex flex-col gap-1.5">
-							<span
-								class="text-[clamp(1.75rem,8vw,2.5rem)] leading-none font-medium tracking-[-0.03em] text-ink transition-colors group-hover:text-volt"
+								class="text-[clamp(2.25rem,10vw,3.75rem)] leading-[0.95] font-medium tracking-[-0.045em] text-ink transition-colors group-hover:text-volt group-focus-visible:text-volt group-active:text-volt"
 							>
 								{link.label}
 							</span>
 							<span class="text-xs leading-5 text-ink-muted">{link.description}</span>
 						</span>
-					</Button>
-				</div>
+						<span
+							class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-hairline bg-recessed text-ink-muted shadow-field transition-colors group-hover:border-strong group-hover:text-volt group-active:border-strong group-active:text-volt"
+						>
+							<Icon name="solar:arrow-right-bold" size="sm" />
+						</span>
+					</a>
+				{/each}
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+				<a
+					data-menu-item
+					href="https://github.com/k9crypt"
+					target="_blank"
+					rel="external noreferrer"
+					onclick={() => {
+						if (open) void closeMenu({ restoreFocus: false });
+					}}
+					class="menu-item group flex touch-manipulation items-center justify-between gap-4 border-b border-hairline py-5 transition-colors outline-none [-webkit-tap-highlight-color:transparent] active:bg-surface-hover sm:py-6"
+				>
+					<span class="flex min-w-0 flex-col gap-1.5">
+						<span
+							class="text-[clamp(2.25rem,10vw,3.75rem)] leading-[0.95] font-medium tracking-[-0.045em] text-ink transition-colors group-hover:text-volt group-focus-visible:text-volt group-active:text-volt"
+						>
+							Github
+						</span>
+						<span class="text-xs leading-5 text-ink-muted">Read the source on Github</span>
+					</span>
+					<span
+						class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-hairline bg-recessed text-ink-muted shadow-field transition-colors group-hover:border-strong group-hover:text-volt group-active:border-strong group-active:text-volt"
+					>
+						<Icon name="solar:arrow-right-up-bold" size="sm" />
+					</span>
+				</a>
 			</div>
-		{/each}
-	</nav>
-</div>
+		</nav>
+
+		<div class="h-[max(1rem,env(safe-area-inset-bottom))] shrink-0"></div>
+	</div>
+{/if}
 
 <style>
-	.site-menu {
-		clip-path: circle(0% at 32px 32px);
+	.menu-shell {
+		transform: translateY(-100%);
+		will-change: transform;
+	}
+
+	.menu-item {
 		opacity: 0;
-		pointer-events: none;
-		transition:
-			clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1),
-			opacity 200ms ease;
-	}
-
-	.site-menu.is-open {
-		clip-path: circle(150% at 32px 32px);
-		opacity: 1;
-		pointer-events: auto;
-	}
-
-	.site-menu-item {
-		transform: translateY(110%);
-		opacity: 0;
-		transition:
-			transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
-			opacity 240ms ease;
-		transition-delay: var(--menu-delay, 60ms);
-	}
-
-	.site-menu.is-open .site-menu-item {
-		transform: translateY(0);
-		opacity: 1;
-	}
-
-	.site-menu:not(.is-open) .site-menu-item {
-		transition-duration: 180ms;
-		transition-delay: 0ms;
+		transform: translateY(20px);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.site-menu,
-		.site-menu-item {
-			transition-duration: 0.01ms;
-			transition-delay: 0ms;
+		.menu-shell,
+		.menu-item {
+			transform: none;
+			opacity: 1;
+			will-change: auto;
 		}
 	}
 </style>
